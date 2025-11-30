@@ -57,11 +57,64 @@ linkInertiases = [((1/3) * linkMasses(1) * (linkLengths(1)^2)) ((1/3) * linkMass
 shoudlerCoordinates = [0 0 0];
 initialEndEffectorCoordinates = [(linkLengths(1) + linkLengths(2)) 0 0];
 
+% Arm Circle Trajectory
+armCircleCoordinateMatrix = [ 1.0   -1.5   0.0;
+                              0.5   -1.5   0.5;
+                              0.0   -1.5   1.0;
+                             -0.5   -1.5   0.5;
+                             -1.0   -1.5   0.0;
+                             -0.5   -1.5  -0.5;
+                              0.0   -1.5  -1.0;
+                              0.5   -1.5  -0.5;
+                              1.0   -1.5   0.0
+                              1.0   -1.5   0.0
+                              0.5   -1.5   0.5
+                              0.0   -1.5   1.0
+                             -0.5   -1.5   0.5
+                             -1.0   -1.5   0.0
+                             -0.5   -1.5  -0.5
+                              0.0   -1.5  -1.0
+                              0.5   -1.5  -0.5
+                              1.0   -1.5   0.0];
+
+% Across Body Trajectory
+accrossBodyCoordinateMatrix = [0.5   1.5  0.0;
+                               0.5   1.0  0.0;
+                               0.5   0.0  0.0;
+                               0.5  -1.0  0.0;
+                               0.0  -1.9  0.0;
+                               0.5  -1.0  0.0;
+                               0.5   0.0  0.0;
+                               0.5   1.0  0.0;
+                               0.5   1.5  0.0;
+                               0.5   1.5  0.0;
+                               0.5   1.0  0.0;
+                               0.5   0.0  0.0;
+                               0.5  -1.0  0.0;
+                               0.0  -1.9  0.0;
+                               0.5  -1.0  0.0;
+                               0.5   0.0  0.0;
+                               0.5   1.0  0.0;
+                               0.5   1.5  0.0];
+
+% Arm Raise Trajectory
+armRaiseCoordinateMatrix = [1.5  -0.5   0.0;
+                            1.0  -0.5   1.0;
+                            0.5  -0.5   1.5;
+                            1.0  -0.5   1.0;
+                            1.5  -0.5   0.0;
+                            1.0  -0.5  -1.0;
+                            1.5  -0.5   0.0;
+                            1.5  -0.5   0.0;
+                            1.0  -0.5   1.0;
+                            0.5  -0.5   1.5;
+                            1.0  -0.5   1.0;
+                            1.5  -0.5   0.0;
+                            1.0  -0.5  -1.0;
+                            1.5  -0.5   0.0];
+
 % Create variable to hold joint coordinate end points for end effector
-endEffectorCoordinateMatrix = [0.965926 -1.673033 0.517638;
-                               -0.965926 -1.673033 0.517638;
-                               -0.965926 -1.673033 -0.517638;
-                               0.965926 -1.673033 -0.517638];
+endEffectorCoordinateMatrix = armRaiseCoordinateMatrix;
 
 % Create a matrix that will store all of the position reached by the end
 % effector
