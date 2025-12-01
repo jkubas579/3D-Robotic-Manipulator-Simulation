@@ -45,6 +45,7 @@ warning("off", "all");
 % manipulator will move
 moveTime = 2;
 numberOfSteps = 200;
+timeArray = linspace(0, moveTime, numberOfSteps);
 
 % Set some robotic configuration parameters
 linkLengths = [1 1];
@@ -105,7 +106,6 @@ armRaiseCoordinateMatrix = [1.5  -0.5   0.0;
                             1.5  -0.5   0.0;
                             1.0  -0.5  -1.0;
                             1.5  -0.5   0.0;
-                            1.5  -0.5   0.0;
                             1.0  -0.5   1.0;
                             0.5  -0.5   1.5;
                             1.0  -0.5   1.0;
@@ -114,10 +114,11 @@ armRaiseCoordinateMatrix = [1.5  -0.5   0.0;
                             1.5  -0.5   0.0];
 
 % Create variable to hold joint coordinate end points for end effector
-endEffectorCoordinateMatrix = armRaiseCoordinateMatrix;
+endEffectorCoordinateMatrix = armCircleCoordinateMatrix;
 
 % Create a matrix that will store all of the position reached by the end
 % effector
+desiredEndEffectorCoordinateMatrix = zeros(size(endEffectorCoordinateMatrix, 1) * numberOfSteps, 3);
 actualEndEffectorCoordinateMatrix = zeros(size(endEffectorCoordinateMatrix, 1) * numberOfSteps, 3);
 
 % Set some inital joint state variables
@@ -152,6 +153,14 @@ for coorindates = 1:size(endEffectorCoordinateMatrix, 1)
 % Have additional print statement to print out what tracking stage we are
 % on
 fprintf('\nAdjustment Process Stage #%d : %d Stpes\n', coorindates, numberOfSteps);
+
+% Store starting end effector coordinates for this iteration
+startingEndEffectorCoordinates = zeros(1, 3);
+if (coorindates == 1)
+    startingEndEffectorCoordinates = initialEndEffectorCoordinates;
+else
+    startingEndEffectorCoordinates = endEffectorCoordinateMatrix((coorindates - 1), :);
+end
 
 % Store final end effector coorindates for this iteration
 finalEndEffectorCoordinates = endEffectorCoordinateMatrix(coorindates, :);
@@ -216,6 +225,14 @@ for step = 1:numberOfSteps
     endEffectorTransofrmationMatrix = getTransform(robotSimulation, calculatedJointAngles, "End_Effector_Body");
     actualEndEffectorCoordinateMatrix(((coorindates - 1) * numberOfSteps) + step, :) = endEffectorTransofrmationMatrix(1:3, 4)';
 
+    % Calculate what current end effector position should be
+    endEffectorPositionX = startingEndEffectorCoordinates(1) + ((finalEndEffectorCoordinates(1) - startingEndEffectorCoordinates(1)) * (timeArray(step) / moveTime));
+    endEffectorPositionY = startingEndEffectorCoordinates(2) + ((finalEndEffectorCoordinates(2) - startingEndEffectorCoordinates(2)) * (timeArray(step) / moveTime));
+    endEffectorPositionZ = startingEndEffectorCoordinates(3) + ((finalEndEffectorCoordinates(3) - startingEndEffectorCoordinates(3)) * (timeArray(step) / moveTime));
+
+    % Store elbow coorindates within vector
+    desiredEndEffectorCoordinateMatrix(((coorindates - 1) * numberOfSteps) + step, :) = [endEffectorPositionX endEffectorPositionY endEffectorPositionZ];
+
     % Store previous error to use for next iteration
     previousJointConfiguraitonError = jointConfiguraitonError;
     previousjointConfiguraitonErrorIntegral = jointConfiguraitonErrorIntegral;
@@ -233,6 +250,34 @@ end
 % With all of the tracking complete, print out all of the tracking
 % statistics onto the manipulator figure
 plotManipulatorTrajectories();
+
+% Create variable to store all error values
+endEffectorPercentError = zeros(1, size(endEffectorCoordinateMatrix, 1) * numberOfSteps);
+
+% Create loop that goes through and generates error values for each step
+for step = 1:(size(endEffectorCoordinateMatrix, 1) * numberOfSteps)
+    % Store variables to be used during calculations
+    actualEndEffectorCoordinates = actualEndEffectorCoordinateMatrix(step, :);
+    desiredEndEffectorCoordinates = desiredEndEffectorCoordinateMatrix(step, :);
+
+    % Calculate the error between our desired and calcaulted coordinates and
+    % get its magnitude
+    errorEndEffectorCoordinates = actualEndEffectorCoordinates - desiredEndEffectorCoordinates;
+    errorEndEffectorMagnitude = sqrt((errorEndEffectorCoordinates(1)^2) + (errorEndEffectorCoordinates(2)^2) + (errorEndEffectorCoordinates(3)^2));
+
+    % Calcualte the desired magnitude
+    desiredEndEffectorMagnitude = sqrt((desiredEndEffectorCoordinates(1)^2) + (desiredEndEffectorCoordinates(2)^2) + (desiredEndEffectorCoordinates(3)^2));
+
+    % Calculate the percent error at this particular step
+    endEffectorPercentError(step) = (errorEndEffectorMagnitude / desiredEndEffectorMagnitude) * 100;
+end
+
+% Calcaulte the mean absoulte percentage error for the particular
+% trajectory that is being used
+meanAbsolutePercentageError = sum(endEffectorPercentError) / size(endEffectorPercentError, 2);
+
+% Print out this average percent error value
+fprintf('\nMean Absolute Percentage Error : %.2f', meanAbsolutePercentageError);
 
 %==========================================================================
 % Miscellaneous Nested Functions
